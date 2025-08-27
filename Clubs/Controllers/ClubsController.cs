@@ -42,10 +42,14 @@ namespace Clubs.Controllers
 
         // GET /api/clubs
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<GameClubDto>>> GetClubs([FromQuery] string search = null)
+        public async Task<ActionResult<PagedResultDto<GameClubDto>>> GetClubs(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string? search = null)
         {
-            var clubDtos = await _gameClubService.SearchClubsAsync(search);
-            return Ok(clubDtos);
+            var pagination = new PaginationDto { PageNumber = pageNumber, PageSize = pageSize };
+            var result = await _gameClubService.SearchClubsPagedAsync(search, pagination);
+            return Ok(result);
         }
 
         // GET /api/clubs/all
@@ -78,7 +82,10 @@ namespace Clubs.Controllers
 
         // GET /api/clubs/{id}/events
         [HttpGet("{id}/events")]
-        public async Task<ActionResult<IEnumerable<ClubEventDto>>> GetClubEvents(int id)
+        public async Task<ActionResult<PagedResultDto<ClubEventDto>>> GetClubEvents(
+            int id,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10)
         {
             // First check if club exists
             var club = await _gameClubService.GetClubByIdAsync(id);
@@ -87,8 +94,10 @@ namespace Clubs.Controllers
                 return NotFound(new { message = "Club not found." });
             }
 
-            var eventDtos = await _clubEventService.GetEventsByClubIdAsync(id);
-            return Ok(eventDtos);
+            var pagination = new PaginationDto { PageNumber = pageNumber, PageSize = pageSize };
+            var result = await _clubEventService.GetEventsByClubIdPagedAsync(id, pagination);
+            
+            return Ok(result);
         }
     }
 }

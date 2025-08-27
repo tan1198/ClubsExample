@@ -29,10 +29,12 @@ namespace Clubs.Services.Implementations
             return _mapper.Map<IEnumerable<GameClubDto>>(clubs);
         }
 
-        public async Task<IEnumerable<GameClubDto>> SearchClubsAsync(string searchTerm)
+        public async Task<PagedResultDto<GameClubDto>> SearchClubsPagedAsync(string? searchTerm, PaginationDto pagination)
         {
-            var clubs = await _unitOfWork.GameClubs.SearchByNameOrDescriptionAsync(searchTerm ?? string.Empty);
-            return _mapper.Map<IEnumerable<GameClubDto>>(clubs);
+            var (items, totalCount) = await _unitOfWork.GameClubs.SearchPagedAsync(searchTerm ?? string.Empty, pagination.Skip, pagination.PageSize);
+            var clubDtos = _mapper.Map<IEnumerable<GameClubDto>>(items);
+            
+            return new PagedResultDto<GameClubDto>(clubDtos, pagination.PageNumber, pagination.PageSize, totalCount);
         }
 
         public async Task<GameClubDto> CreateClubAsync(CreateGameClubDto createClubDto)
@@ -49,11 +51,6 @@ namespace Clubs.Services.Implementations
             await _unitOfWork.SaveChangesAsync();
 
             return _mapper.Map<GameClubDto>(club);
-        }
-
-        public async Task<bool> ClubExistsAsync(string name)
-        {
-            return await _unitOfWork.GameClubs.ExistsByNameAsync(name);
         }
     }
 }
